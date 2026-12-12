@@ -57,6 +57,7 @@ create table if not exists public.store_settings (
   announcement text default 'Delivery across Ghana · Pay with Mobile Money or card',
   whatsapp     text,
   delivery_fee numeric(10,2) not null default 0 check (delivery_fee >= 0),
+  payments_enabled boolean not null default false,
   updated_at   timestamptz not null default now()
 );
 insert into public.store_settings (id) values (1) on conflict (id) do nothing;

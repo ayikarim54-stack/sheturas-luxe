@@ -378,6 +378,7 @@ const cartLines = () => S.cart.map(c => ({ ...c, p: byId(c.id) })).filter(c => c
 const cartCount = () => cartLines().reduce((s, c) => s + c.qty, 0);
 const subtotal = () => cartLines().reduce((s, c) => s + c.qty * Number(c.p.price), 0);
 const fee = () => Number(S.settings.delivery_fee || 0);
+const payOn = () => DEMO ? S.settings.payments_enabled !== false : !!S.settings.payments_enabled;
 const app = $('#app');
 
 /* ===================================================================
@@ -512,9 +513,9 @@ function renderDrawer() {
         <div class="err" id="coerr"></div>
       </form>
       <div class="df">${totalsHTML()}
-        <button class="btn accent block" data-a="pay" id="paybtn">Pay ${money(subtotal() + fee())} · MoMo or card</button>
-        ${S.settings.whatsapp ? `<button class="btn wa block" data-a="wa">Order on WhatsApp instead</button>` : ''}
-        <div class="note">${DEMO ? 'Demo mode: payment is simulated.' : 'Secure payment by Paystack.'}</div>
+        ${payOn() ? `<button class="btn accent block" data-a="pay" id="paybtn">Pay ${money(subtotal() + fee())} · MoMo or card</button>` : ''}
+        ${S.settings.whatsapp ? `<button class="btn wa block" data-a="wa">${payOn() ? 'Order on WhatsApp instead' : 'Send order on WhatsApp'}</button>` : ''}
+        <div class="note">${!payOn() ? (S.settings.whatsapp ? 'We’ll confirm your order and send Mobile Money payment details on WhatsApp.' : 'Online ordering opens soon.') : DEMO ? 'Demo mode: payment is simulated.' : 'Secure payment by Paystack.'}</div>
       </div>`;
   }
   d.classList.add('show'); ov.classList.add('show');
@@ -641,9 +642,11 @@ function renderTab() {
       <label class="f"><span>Announcement bar (leave empty to hide)</span><input class="in" name="announcement" value="${esc(s.announcement)}"></label>
       <div class="row2"><label class="f"><span>WhatsApp number for orders</span><input class="in" name="whatsapp" placeholder="024 000 0000" value="${esc(s.whatsapp)}"></label>
       <label class="f"><span>Delivery fee (GH₵, 0 = free)</span><input class="in" name="delivery_fee" type="number" min="0" step="0.01" value="${esc(s.delivery_fee ?? 0)}"></label></div>
+      <div class="checks"><label><input type="checkbox" name="payments_enabled" ${payOn() ? 'checked' : ''}> Online payments are set up (Paystack keys added)</label></div>
+      <p class="note" style="text-align:left;margin:-6px 0 16px">Leave unticked until Paystack is ready. Customers will order through WhatsApp instead, so add your WhatsApp number above.</p>
       <button class="btn">Save settings</button></form></div>`;
     $('#sf').addEventListener('submit', async e => {
-      e.preventDefault(); const v = Object.fromEntries(new FormData(e.target)); v.delivery_fee = Math.max(0, Number(v.delivery_fee) || 0);
+      e.preventDefault(); const v = Object.fromEntries(new FormData(e.target)); v.delivery_fee = Math.max(0, Number(v.delivery_fee) || 0); v.payments_enabled = !!v.payments_enabled;
       try { await api.saveSettings(v); S.settings = { ...S.settings, ...v }; toast('Settings saved'); renderAdmin(); } catch (err) { toast(err.message); }
     });
   }
